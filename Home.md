@@ -1,1 +1,7 @@
-Welcome to the lsMailServer wiki!
+# lsMailServer Wiki
+
+Welcome to the lsMailServer documentation.
+
+## Getting Started
+
+- [[Mail Server Setup Guide]]
