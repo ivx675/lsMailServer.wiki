@@ -145,3 +145,100 @@ Docker volumes are independent of containers.
 The official Docker image is available at:
 
 [ivx675/lsmailserver on Docker Hub](https://hub.docker.com/r/ivx675/lsmailserver)
+
+---
+
+## Linux Installation
+
+lsMailServer can run directly on Linux or as a systemd service.
+
+The following instructions are intended for Linux distributions using systemd, such as Ubuntu and Debian.
+
+### 1. Install .NET 10(ASP.NET Core Runtime)
+
+lsMailServer requires **.NET 10 Runtime**.
+
+Download and install the appropriate runtime for your Linux distribution:
+
+[Download .NET 10](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)
+
+The .NET SDK is not required.
+
+Verify the installation:
+
+```bash
+dotnet --list-runtimes
+```
+
+### 2. Download lsMailServer
+
+Download the latest Linux binaries from the [GitHub Releases](https://github.com/ivx675/lsMailServer/releases) page.
+
+Extract the downloaded archive to your preferred installation directory, for example:
+
+`/opt/lsmailserver`
+
+### 3. Configure lsMailServer
+
+Before starting the server, review the configuration file:
+
+`Data/appsettings.json`
+
+Configure the required network bindings, TLS certificates, authentication settings, and mail server options.
+
+### 4. Linux Service Installation
+
+Run `_linux-install.sh` as root to install lsMailServer as a systemd service:
+
+```bash
+sudo bash _linux-install.sh
+```
+
+The installation script automatically:
+
+- Verifies the required environment.
+- Creates a dedicated `lsmailserver` system account.
+- Configures permissions for the `Data` directory.
+- Registers the systemd service.
+- Grants permission to bind to privileged ports below 1024.
+- Enables automatic startup and starts the service.
+
+The service is installed using the directory containing the installation script, so no fixed installation path is required.
+
+### 5. Service Management
+
+Check service status:
+
+```bash
+sudo systemctl status lsmailserver
+```
+
+Restart the service:
+
+```bash
+sudo systemctl restart lsmailserver
+```
+
+Stop the service:
+
+```bash
+sudo systemctl stop lsmailserver
+```
+
+View service logs:
+
+```bash
+sudo journalctl -u lsmailserver -f
+```
+
+### Linux Service Removal
+
+Run `_linux-uninstall.sh` as root to remove the lsMailServer systemd service:
+
+```bash
+sudo bash _linux-uninstall.sh
+```
+
+The script stops and disables the service, removes its systemd registration, and reloads systemd.
+
+**Application files, configuration, mailboxes, and other data in the `Data` directory are preserved.**
