@@ -6,7 +6,7 @@ lsMailServer can be installed directly on Windows or deployed using Docker.
 
 lsMailServer can run directly on Windows without a separate installer.
 
-### 1. Install .NET 10
+### 1. Install .NET 10 (ASP.NET Core Runtime)
 
 lsMailServer requires **.NET 10 Runtime** to run on Windows.
 
