@@ -1,6 +1,6 @@
 # Installation and Deployment
 
-lsMailServer can be installed directly on Windows or deployed using Docker.
+lsMailServer can be installed directly on Windows or Linux, or deployed using Docker.
 
 ## Windows Installation
 
@@ -8,9 +8,9 @@ lsMailServer can run directly on Windows without a separate installer.
 
 ### 1. Install .NET 10 (ASP.NET Core Runtime)
 
-lsMailServer requires **.NET 10 Runtime** to run on Windows.
+lsMailServer requires the **.NET 10 ASP.NET Core Runtime** on Windows.
 
-Download and install the [.NET 10 Runtime](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) from Microsoft.
+Download and install the [ASP.NET Core Runtime for .NET 10](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) from Microsoft.
 
 The .NET SDK is not required.
 
@@ -38,7 +38,7 @@ Run `_windows-uninstall.bat` as Administrator to remove the lsMailServer Windows
 
 lsMailServer is available as a Docker image, allowing deployment without manually installing .NET.
 
-Docker must be installed on the host system.
+Docker must be installed on the host system and configured to run Linux containers.
 
 ### 1. Pull the Docker Image
 
@@ -58,13 +58,23 @@ Create a Docker named volume to preserve this data when the container is updated
 docker volume create lsmailserver-data
 ```
 
-The volume is managed by Docker and exists independently of the container.
+Initialize ownership of the new volume for the lsMailServer application user (UID/GID `1654`):
+
+```bash
+docker run --rm --user 0:0 -v lsmailserver-data:/data alpine sh -c 'chown 1654:1654 /data'
+```
+
+Both commands work in Linux/macOS Bash and Windows PowerShell.
+
+The permission command only changes ownership of the volume's root directory. It does not change ownership of existing files within the volume. Run it for a new volume before starting lsMailServer. If restoring an existing volume, verify permissions of its contents separately.
+
+**Note:** UID/GID `1654` must match the runtime user configured in the lsMailServer image.
 
 ### 3. Run the Container
 
 Start lsMailServer in a detached Docker container with persistent storage.
 
-**Linux / macOS:**
+**Linux / macOS (Bash):**
 
 ```bash
 docker run -d \
@@ -98,13 +108,13 @@ docker run -d `
   ivx675/lsmailserver:latest
 ```
 
-The `-v` option mounts the persistent Docker volume to the application's `Data` directory.
+The `-v` option mounts the persistent Docker volume to the application's `Data` directory. These examples assume the image uses `/app/Data` as its persistent data path.
 
-The `--restart unless-stopped` option configures Docker to automatically restart the container after failures or host restarts, unless the container was explicitly stopped.
+The `--restart unless-stopped` option configures Docker to restart the container after failures or host restarts unless it was explicitly stopped.
 
 ### 4. Updating lsMailServer
 
-To update lsMailServer to the latest Docker image, first download the new image:
+Download the latest Docker image:
 
 ```bash
 docker pull ivx675/lsmailserver:latest
@@ -119,15 +129,13 @@ docker rm lsmailserver
 
 Recreate the container using the same `docker run` command from Step 3.
 
-**Important:** Always use the same `lsmailserver-data` volume when recreating the container.
+**Important:** Always use the same `lsmailserver-data` volume when recreating the container. The new container will reuse the existing persistent data, including mailboxes and configuration.
 
-The new container will use the existing persistent data, including mailboxes and configuration.
-
-It is recommended to back up the data volume before upgrading.
+Back up the volume before upgrading, particularly if the new release changes stored data formats.
 
 ### 5. Persistent Data
 
-Docker volumes are independent of containers.
+Docker named volumes are independent of containers.
 
 | Operation | Data preserved |
 |-----------|----------------|
@@ -138,13 +146,11 @@ Docker volumes are independent of containers.
 | Container recreation using the same volume | Yes |
 | Volume deletion | No |
 
-**Important:** Removing a container does not remove its named volume. However, deleting the volume permanently removes the stored data unless a backup exists.
+**Important:** Removing a container does not remove its named volume. Deleting the volume removes its stored data unless a backup exists.
 
 ### 6. Docker Hub
 
-The official Docker image is available at:
-
-[ivx675/lsmailserver on Docker Hub](https://hub.docker.com/r/ivx675/lsmailserver)
+The official Docker image is available at [ivx675/lsmailserver on Docker Hub](https://hub.docker.com/r/ivx675/lsmailserver).
 
 ---
 
@@ -152,15 +158,13 @@ The official Docker image is available at:
 
 lsMailServer can run directly on Linux or as a systemd service.
 
-The following instructions are intended for Linux distributions using systemd, such as Ubuntu and Debian.
+These instructions are intended for Linux distributions using systemd, such as Ubuntu and Debian.
 
-### 1. Install .NET 10(ASP.NET Core Runtime)
+### 1. Install .NET 10 (ASP.NET Core Runtime)
 
-lsMailServer requires **.NET 10 Runtime**.
+lsMailServer requires the **.NET 10 ASP.NET Core Runtime**.
 
-Download and install the appropriate runtime for your Linux distribution:
-
-[Download .NET 10](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)
+Download and install the appropriate runtime for your Linux distribution from [Microsoft's .NET 10 downloads](https://dotnet.microsoft.com/en-us/download/dotnet/10.0).
 
 The .NET SDK is not required.
 
@@ -184,26 +188,26 @@ Before starting the server, review the configuration file:
 
 `Data/appsettings.json`
 
-Configure the required network bindings, TLS certificates, authentication settings, and mail server options.
+Configure network bindings, TLS certificates, authentication settings, and mail server options.
 
 ### 4. Linux Service Installation
 
-Run `_linux-install.sh` as root to install lsMailServer as a systemd service:
+From the extracted installation directory, run `_linux-install.sh` as root to install lsMailServer as a systemd service:
 
 ```bash
 sudo bash _linux-install.sh
 ```
 
-The installation script automatically:
+The installation script:
 
 - Verifies the required environment.
-- Creates a dedicated `lsmailserver` system account.
-- Configures permissions for the `Data` directory.
+- Creates a dedicated `lsmailserver` system account if necessary.
+- Configures ownership of the `Data` directory.
 - Registers the systemd service.
 - Grants permission to bind to privileged ports below 1024.
 - Enables automatic startup and starts the service.
 
-The service is installed using the directory containing the installation script, so no fixed installation path is required.
+The service uses the directory containing the installation script, so no fixed installation path is required.
 
 ### 5. Service Management
 
